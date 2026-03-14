@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Onur Yararbas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+  <style>
+    :root {
+      --bg: #020408;
+      --bg2: #060d14;
+      --surface: #0a1520;
+      --border: #0e2233;
+      --border2: #1a3a55;
+      --accent: #00d4ff;
+      --accent2: #7b2fff;
+      --accent3: #00ff9d;
+      --accent4: #ff6b35;
+      --text: #c8dde8;
+      --text-dim: #4a7a99;
+      --text-bright: #e8f4fc;
+      --glow: rgba(0, 212, 255, 0.15);
+      --glow2: rgba(123, 47, 255, 0.12);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'IBM Plex Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2.5rem;
+      background: rgba(2, 4, 8, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--accent); font-weight: 500;
+    }
+    .nav-logo span { color: var(--text-dim); }
+    .nav-links { display: flex; gap: 2rem; }
+    .nav-links a {
+      font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--text-dim); text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+
+    /* ─── HERO / GRAPH ─── */
+    #hero {
+      position: relative; width: 100vw; height: 100vh;
+      overflow: hidden;
+    }
+    #graph-canvas {
+      position: absolute; inset: 0;
+    }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: flex-start; justify-content: flex-end;
+      padding: 5rem 4rem;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(2,4,8,0.9) 0%, transparent 60%);
+    }
+    .hero-tag {
+      font-size: 0.68rem; letter-spacing: 0.25em; text-transform: uppercase;
+      color: var(--accent3); margin-bottom: 0.8rem;
+      animation: fadeUp 0.8s ease 0.2s both;
+    }
+    .hero-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(3rem, 7vw, 6.5rem);
+      font-weight: 700; line-height: 0.9;
+      color: var(--text-bright); letter-spacing: -0.03em;
+      animation: fadeUp 0.8s ease 0.35s both;
+    }
+    .hero-name .last { color: var(--accent); }
+    .hero-sub {
+      margin-top: 1.2rem;
+      font-size: 0.8rem; letter-spacing: 0.06em;
+      color: var(--text-dim); line-height: 1.8;
+      max-width: 520px;
+      animation: fadeUp 0.8s ease 0.5s both;
+    }
+    .hero-sub em { color: var(--accent2); font-style: normal; }
+    .hero-links {
+      display: flex; gap: 1rem; margin-top: 2rem;
+      pointer-events: all;
+      animation: fadeUp 0.8s ease 0.65s both;
+    }
+    .btn {
+      padding: 0.55rem 1.4rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+      text-decoration: none; border: 1px solid;
+      transition: all 0.2s; cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent); color: var(--bg);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: transparent; color: var(--accent); }
+    .btn-ghost {
+      background: transparent; color: var(--text);
+      border-color: var(--border2);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .scroll-hint {
+      position: absolute; bottom: 2rem; left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--text-dim);
+      animation: pulse 2s ease infinite;
+    }
+
+    /* ─── SECTIONS ─── */
+    section { padding: 6rem 0; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 2.5rem; }
+
+    .section-label {
+      font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase;
+      color: var(--accent3); margin-bottom: 0.6rem;
+    }
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 600; color: var(--text-bright);
+      line-height: 1.1; margin-bottom: 1rem;
+    }
+    .section-title .accent { color: var(--accent); }
+
+    /* ─── ABOUT ─── */
+    #about { background: var(--bg2); border-top: 1px solid var(--border); }
+    .about-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 4rem; align-items: start;
+    }
+    .about-text p {
+      font-size: 0.82rem; line-height: 1.9;
+      color: var(--text); margin-bottom: 1rem;
+    }
+    .about-text p strong { color: var(--accent); font-weight: 500; }
+
+    .skills-grid { display: flex; flex-direction: column; gap: 1.2rem; }
+    .skill-group-label {
+      font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--text-dim); margin-bottom: 0.5rem;
+    }
+    .skill-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .tag {
+      padding: 0.25rem 0.65rem;
+      font-size: 0.68rem; letter-spacing: 0.05em;
+      border: 1px solid var(--border2);
+      color: var(--text-dim);
+      transition: all 0.2s;
+    }
+    .tag:hover { border-color: var(--accent); color: var(--accent); }
+    .tag.q { border-color: rgba(123,47,255,0.4); color: var(--accent2); }
+    .tag.sys { border-color: rgba(0,255,157,0.3); color: var(--accent3); }
+    .tag.lang { border-color: rgba(0,212,255,0.3); color: var(--accent); }
+
+    /* ─── EXPERIENCE ─── */
+    #experience { background: var(--bg); }
+    .timeline { display: flex; flex-direction: column; gap: 0; margin-top: 3rem; }
+    .timeline-item {
+      display: grid; grid-template-columns: 180px 1fr;
+      gap: 2rem; padding: 2rem 0;
+      border-top: 1px solid var(--border);
+      position: relative;
+    }
+    .timeline-item:first-child { border-top: none; }
+    .timeline-meta { padding-top: 0.1rem; }
+    .timeline-date {
+      font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--text-dim); margin-bottom: 0.4rem;
+    }
+    .timeline-org {
+      font-size: 0.72rem; color: var(--accent3); font-weight: 500;
+    }
+    .timeline-content {}
+    .timeline-role {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem; font-weight: 600; color: var(--text-bright);
+      margin-bottom: 0.4rem;
+    }
+    .timeline-loc {
+      font-size: 0.65rem; color: var(--text-dim); margin-bottom: 0.8rem;
+    }
+    .timeline-lead {
+      font-size: 0.75rem; color: var(--accent); font-style: italic;
+      margin-bottom: 0.7rem;
+    }
+    .timeline-bullets {
+      list-style: none; display: flex; flex-direction: column; gap: 0.4rem;
+    }
+    .timeline-bullets li {
+      font-size: 0.75rem; line-height: 1.7; color: var(--text);
+      padding-left: 1rem; position: relative;
+    }
+    .timeline-bullets li::before {
+      content: '›'; position: absolute; left: 0;
+      color: var(--accent2);
+    }
+
+    /* ─── PROJECTS ─── */
+    #projects { background: var(--bg2); border-top: 1px solid var(--border); }
+    .projects-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5px; margin-top: 3rem;
+      border: 1.5px solid var(--border);
+    }
+    .project-card {
+      background: var(--surface);
+      padding: 2rem;
+      position: relative; overflow: hidden;
+      cursor: default;
+      transition: background 0.25s;
+    }
+    .project-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 2px; background: var(--accent);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    .project-card:hover { background: #0d1f30; }
+    .project-card:hover::before { transform: scaleX(1); }
+    .project-card.quantum::before { background: var(--accent2); }
+    .project-card.systems::before { background: var(--accent3); }
+    .project-card.ml::before { background: var(--accent4); }
+
+    .project-type {
+      font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+      margin-bottom: 0.7rem;
+    }
+    .project-type.quantum { color: var(--accent2); }
+    .project-type.systems { color: var(--accent3); }
+    .project-type.ml { color: var(--accent4); }
+    .project-type.ai { color: var(--accent); }
+
+    .project-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem; font-weight: 600; color: var(--text-bright);
+      margin-bottom: 0.3rem;
+    }
+    .project-date { font-size: 0.62rem; color: var(--text-dim); margin-bottom: 1rem; }
+    .project-lead {
+      font-size: 0.73rem; line-height: 1.6; color: var(--accent);
+      font-style: italic; margin-bottom: 0.8rem;
+    }
+    .project-desc {
+      font-size: 0.72rem; line-height: 1.7; color: var(--text);
+    }
+    .project-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 1rem; }
+    .project-tag {
+      font-size: 0.6rem; padding: 0.2rem 0.5rem;
+      background: rgba(0,212,255,0.06);
+      border: 1px solid var(--border2);
+      color: var(--text-dim); letter-spacing: 0.05em;
+    }
+
+    /* ─── CONTACT ─── */
+    #contact {
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+    .contact-inner { max-width: 600px; margin: 0 auto; }
+    .contact-inner p {
+      font-size: 0.8rem; line-height: 1.8; color: var(--text-dim);
+      margin: 1.5rem 0 2.5rem;
+    }
+    .contact-links { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .contact-link {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase;
+      text-decoration: none;
+      border: 1px solid var(--border2);
+      color: var(--text-dim);
+      transition: all 0.2s;
+    }
+    .contact-link:hover { border-color: var(--accent); color: var(--accent); }
+    .contact-link svg { width: 14px; height: 14px; }
+
+    footer {
+      padding: 1.5rem 2.5rem;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    /* ─── KEYFRAMES ─── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 0.8; }
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 768px) {
+      .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .timeline-item { grid-template-columns: 1fr; gap: 0.5rem; }
+      .timeline-meta { display: flex; gap: 1rem; align-items: center; }
+      .hero-overlay { padding: 3rem 1.5rem; }
+      .nav-links { display: none; }
+      nav { padding: 1rem 1.5rem; }
+      .container { padding: 0 1.5rem; }
+    }
+
+    /* tooltip */
+    #graph-tooltip {
+      position: fixed; display: none;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      padding: 0.5rem 0.85rem;
+      font-size: 0.68rem; color: var(--text-bright);
+      pointer-events: none; z-index: 200;
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">onur<span>.dev</span></div>
+  <div class="nav-links">
+    <a href="#about">about</a>
+    <a href="#experience">experience</a>
+    <a href="#projects">projects</a>
+    <a href="#contact">contact</a>
+  </div>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section id="hero">
+  <svg id="graph-canvas"></svg>
+  <div class="hero-overlay">
+    <p class="hero-tag">// B.S. Computer Science · UC Santa Barbara · Expected 2026</p>
+    <h1 class="hero-name">Onur<br><span class="last">Yararbas</span></h1>
+    <p class="hero-sub">
+      Building at the intersection of <em>quantum algorithms</em>,
+      <em>parallel systems</em>, and <em>distributed computing</em>.
+      From IBM Qiskit circuits to MPI clusters and Paxos consensus,
+      I work where hardware meets theory.
+    </p>
+    <div class="hero-links">
+      <a href="#projects" class="btn btn-primary">View Work</a>
+      <a href="mailto:oyararba@gmail.com" class="btn btn-ghost">Get in Touch</a>
+    </div>
+  </div>
+  <p class="scroll-hint">▼ scroll</p>
+</section>
+
+<div id="graph-tooltip"></div>
+
+<!-- ─── ABOUT ─── -->
+<section id="about">
+  <div class="container">
+    <p class="section-label">// 01 - profile</p>
+    <h2 class="section-title">Who I <span class="accent">am</span></h2>
+    <div class="about-grid">
+      <div class="about-text">
+        <p>I'm a CS student at <strong>UC Santa Barbara</strong> with a focus on
+        high-performance and quantum computing. I've worked at
+        <strong>NASA Ames Research Center</strong> on green aviation
+        algorithms, contributed to <strong>OCR AI systems</strong> deployed in production,
+        and currently research hybrid classical-quantum VQE algorithms
+        at the <strong>UCSB Quantum Foundry</strong>.</p>
+        <p>My work spans from writing <strong>CUDA kernels</strong> and
+        MPI-parallelized scientific code, to implementing the full
+        <strong>Paxos consensus protocol</strong> in a distributed blockchain,
+        to quantum circuit design on real IBM hardware.</p>
+        <p>I lead technical education as a
+        <strong>Google Developer Groups</strong> lead, because strong communities
+        build better engineers.</p>
+      </div>
+      <div class="skills-grid">
+        <div>
+          <p class="skill-group-label">// languages</p>
+          <div class="skill-tags">
+            <span class="tag lang">Python</span>
+            <span class="tag lang">C</span>
+            <span class="tag lang">C++</span>
+            <span class="tag lang">Java</span>
+          </div>
+        </div>
+        <div>
+          <p class="skill-group-label">// hpc / parallel</p>
+          <div class="skill-tags">
+            <span class="tag sys">CUDA</span>
+            <span class="tag sys">cuBLAS</span>
+            <span class="tag sys">MPI</span>
+            <span class="tag sys">NCCL</span>
+            <span class="tag sys">OpenMP</span>
+          </div>
+        </div>
+        <div>
+          <p class="skill-group-label">// quantum</p>
+          <div class="skill-tags">
+            <span class="tag q">Qiskit</span>
+            <span class="tag q">VQE / ADAPT</span>
+            <span class="tag q">IBM Hardware</span>
+            <span class="tag q">Noise Modeling</span>
+          </div>
+        </div>
+        <div>
+          <p class="skill-group-label">// scientific & data</p>
+          <div class="skill-tags">
+            <span class="tag">NumPy</span>
+            <span class="tag">SciPy</span>
+            <span class="tag">pandas</span>
+            <span class="tag">matplotlib</span>
+            <span class="tag">MongoDB</span>
+          </div>
+        </div>
+        <div>
+          <p class="skill-group-label">// coursework</p>
+          <div class="skill-tags">
+            <span class="tag lang">Parallel Scientific Computing</span>
+            <span class="tag q">Quantum Algorithm Design</span>
+            <span class="tag sys">Distributed Systems</span>
+            <span class="tag">Operating Systems</span>
+            <span class="tag">Computational Science</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── EXPERIENCE ─── -->
+<section id="experience">
+  <div class="container">
+    <p class="section-label">// 02 - experience</p>
+    <h2 class="section-title">Where I've <span class="accent">worked</span></h2>
+    <div class="timeline">
+
+      <div class="timeline-item">
+        <div class="timeline-meta">
+          <p class="timeline-date">11/2025 - Present</p>
+          <p class="timeline-org">CoverageCompassAI</p>
+        </div>
+        <div class="timeline-content">
+          <p class="timeline-role">Freelance Software Developer</p>
+          <p class="timeline-loc">San Jose, California</p>
+          <ul class="timeline-bullets">
+            <li>Migrated 25,000+ car insurance data points into MongoDB database</li>
+            <li>Implemented object lookup tables to prevent data bloating in main codebase</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-meta">
+          <p class="timeline-date">09/2024 - Present</p>
+          <p class="timeline-org">Google Developer Groups</p>
+        </div>
+        <div class="timeline-content">
+          <p class="timeline-role">Technical Lead</p>
+          <p class="timeline-loc">UCSB · Santa Barbara, CA / DeAnza · Cupertino, CA</p>
+          <ul class="timeline-bullets">
+            <li>Hosted and panelled informational meetings on how to join research at UCSB</li>
+            <li>Delivered technology and interview preparation seminars to students ranging from beginner to advanced</li>
+            <li>Collaborated with local companies to host seminars and recruiting events on campus</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-meta">
+          <p class="timeline-date">08/2024</p>
+          <p class="timeline-org">Capture Fast Inc.</p>
+        </div>
+        <div class="timeline-content">
+          <p class="timeline-role">Software Engineering Intern</p>
+          <p class="timeline-loc">Istanbul, Türkiye</p>
+          <p class="timeline-lead">Implemented detection and recognition of Turkish OCR onto existing PaddlePaddleOCR architecture</p>
+          <ul class="timeline-bullets">
+            <li>Enhanced OCR AI model in Python and YAML by introducing support for Turkish locale</li>
+            <li>Navigated, trained, and deployed PaddlePaddle OCRv3's detection, orientation, and recognition models</li>
+            <li>Developed datasets for training, testing, and evaluation</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-meta">
+          <p class="timeline-date">06/2021 - 07/2021</p>
+          <p class="timeline-org">NASA Ames</p>
+        </div>
+        <div class="timeline-content">
+          <p class="timeline-role">Research Intern</p>
+          <p class="timeline-loc">NASA Ames Research Center · Mountain View, CA</p>
+          <p class="timeline-lead">Investigated impact of contrails on environment, proposed flight path avoidance mechanism</p>
+          <ul class="timeline-bullets">
+            <li>Led group of 6 in environmental sustainability investigation in aviation, focusing on contrail reduction</li>
+            <li>Investigated theoretical flight-path optimization algorithm that considers reroute emissions and avoids contrail formations</li>
+            <li>Identified contrail "red-zones" by applying the Schmidt-Appleman criterion to EPA5 and Sherlock datasets, advancing NASA's Green Aviation initiative</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROJECTS ─── -->
+<section id="projects">
+  <div class="container">
+    <p class="section-label">// 03 - projects</p>
+    <h2 class="section-title">What I've <span class="accent">built</span></h2>
+    <div class="projects-grid">
+
+      <div class="project-card quantum">
+        <p class="project-type quantum">Quantum Computing</p>
+        <p class="project-title">CEO-ADAPT-VQE with Quantum Hardware Noise</p>
+        <p class="project-date">04/2025 - Present · UCSB Quantum Foundry</p>
+        <p class="project-lead">Benchmarking state-of-the-art hybrid classical-quantum algorithms on IBM Qiskit with realistic hardware noise models</p>
+        <p class="project-desc">
+          Implemented FakeFez noise model onto CEO-ADAPT-VQE, evaluating performance under shot-noise and quantum hardware noise across 4-22 qubit systems. Investigated analytic vs. shot-based expectation values and their impact on energy convergence. Improved ground-state estimation fidelity by >20% via a decaying angle kinetic term. Benchmarked SLSQP and COBYLA optimizers across runtime, fidelity, and noise robustness.
+        </p>
+        <div class="project-tags">
+          <span class="project-tag">Qiskit</span>
+          <span class="project-tag">VQE</span>
+          <span class="project-tag">HPC</span>
+          <span class="project-tag">Python</span>
+          <span class="project-tag">Noise Modeling</span>
+          <span class="project-tag">IBM Hardware</span>
+        </div>
+      </div>
+
+      <div class="project-card systems">
+        <p class="project-type systems">Distributed Systems</p>
+        <p class="project-title">Distributed Blockchain with Paxos Consensus</p>
+        <p class="project-date">12/2024</p>
+        <p class="project-lead">Fault-tolerant, peer-to-peer blockchain where 5 nodes reach agreement on ledger transactions using Paxos</p>
+        <p class="project-desc">
+          Implemented the full Paxos protocol (Prepare, Promise, Accept, Accepted, Decide) with leader election, ballot numbering, and majority quorum logic. Concurrent P2P communication via Python asyncio with TCP sockets. Multi-dimensional ballot conflict resolution (sequence number, process ID, chain depth) ensures consistency under node failures and network partitions.
+        </p>
+        <div class="project-tags">
+          <span class="project-tag">Python</span>
+          <span class="project-tag">asyncio</span>
+          <span class="project-tag">Paxos</span>
+          <span class="project-tag">TCP</span>
+          <span class="project-tag">Distributed Ledger</span>
+        </div>
+      </div>
+
+      <div class="project-card ml">
+        <p class="project-type ai">AI / Education</p>
+        <p class="project-title">EduBuddy</p>
+        <p class="project-date">10/2023</p>
+        <p class="project-lead">Educational assistant integrating AI into the learning environment with voice, math, and quiz features</p>
+        <p class="project-desc">
+          Developed in Python using LangChain, GPT-4, Whisper for voice recognition, and Wolfram for math assistance. Enables quiz generation, math calculations, document summaries, and more in a unified student-facing app.
+        </p>
+        <div class="project-tags">
+          <span class="project-tag">Python</span>
+          <span class="project-tag">GPT-4</span>
+          <span class="project-tag">Whisper</span>
+          <span class="project-tag">LangChain</span>
+          <span class="project-tag">Wolfram</span>
+        </div>
+      </div>
+
+      <div class="project-card">
+        <p class="project-type ai">Computer Vision</p>
+        <p class="project-title">Virtual Artist</p>
+        <p class="project-date">05/2023 · HackDavis</p>
+        <p class="project-lead">Interactive drawing tool using real-time motion detection to create digital artwork</p>
+        <p class="project-desc">
+          Python application using OpenCV and Google MediaPipe finger-tracking pipeline to draw on a canvas from live camera input. Built at HackDavis hackathon.
+        </p>
+        <div class="project-tags">
+          <span class="project-tag">Python</span>
+          <span class="project-tag">OpenCV</span>
+          <span class="project-tag">MediaPipe</span>
+          <span class="project-tag">Computer Vision</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ─── CONTACT ─── -->
+<section id="contact">
+  <div class="container">
+    <div class="contact-inner">
+      <p class="section-label">// 04 - contact</p>
+      <h2 class="section-title">Let's <span class="accent">connect</span></h2>
+      <p>
+        I'm actively looking for internship and research opportunities in
+        HPC, quantum computing, and systems. Don't hesitate to reach out.
+      </p>
+      <div class="contact-links">
+        <a href="mailto:oyararba@gmail.com" class="contact-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,13 22,4"/></svg>
+          oyararba@gmail.com
+        </a>
+        <a href="https://linkedin.com/in/onur-yararbas" target="_blank" class="contact-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+          LinkedIn
+        </a>
+        <a href="https://github.com/oyararba" target="_blank" class="contact-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          GitHub
+        </a>
+        <a href="https://quantumfoundry.ucsb.edu/people/interns/onur-yararbas" target="_blank" class="contact-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Quantum Foundry
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>Onur Yararbas · oyararba@gmail.com</span>
+  <span>UCSB · CS · 2026</span>
+</footer>
+
+<!-- ─── GRAPH SCRIPT ─── -->
+<script>
+(function() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const svg = d3.select("#graph-canvas")
+    .attr("width", W).attr("height", H);
+
+  // gradient defs
+  const defs = svg.append("defs");
+
+  // radial glow bg
+  const rg = defs.append("radialGradient")
+    .attr("id","bgGlow").attr("cx","50%").attr("cy","50%").attr("r","60%");
+  rg.append("stop").attr("offset","0%").attr("stop-color","#041525").attr("stop-opacity",1);
+  rg.append("stop").attr("offset","100%").attr("stop-color","#020408").attr("stop-opacity",1);
+  svg.append("rect").attr("width",W).attr("height",H).attr("fill","url(#bgGlow)");
+
+  // Node types with colors + shapes
+  const nodeTypes = {
+    quantum:  { color: "#7b2fff", r: 14, label: "Quantum" },
+    hpc:      { color: "#00ff9d", r: 13, label: "HPC/Parallel" },
+    dist:     { color: "#00d4ff", r: 12, label: "Distributed" },
+    ml:       { color: "#ff6b35", r: 11, label: "ML/AI" },
+    core:     { color: "#e8f4fc", r: 18, label: "Onur" },
+    nasa:     { color: "#ffd700", r: 10, label: "NASA" },
+  };
+
+  const nodes = [
+    { id: "me",       type: "core",    label: "Onur Yararbas",           fx: W/2, fy: H/2 },
+    { id: "vqe",      type: "quantum", label: "CEO-ADAPT-VQE" },
+    { id: "qiskit",   type: "quantum", label: "Qiskit / IBM Q" },
+    { id: "noise",    type: "quantum", label: "Noise Modeling" },
+    { id: "tfim",     type: "quantum", label: "Transverse-Field\nIsing" },
+    { id: "cuda",     type: "hpc",     label: "CUDA / cuBLAS" },
+    { id: "mpi",      type: "hpc",     label: "MPI / OpenMP" },
+    { id: "hpc_cl",   type: "hpc",     label: "HPC Clusters" },
+    { id: "paxos",    type: "dist",    label: "Paxos Consensus" },
+    { id: "blockchain",type:"dist",    label: "Blockchain P2P" },
+    { id: "asyncio",  type: "dist",    label: "asyncio / TCP" },
+    { id: "ocr",      type: "ml",      label: "PaddlePaddle OCR" },
+    { id: "edubuddy", type: "ml",      label: "EduBuddy" },
+    { id: "cv",       type: "ml",      label: "OpenCV + MediaPipe" },
+    { id: "nasa",     type: "nasa",    label: "NASA Ames" },
+    { id: "contrail", type: "nasa",    label: "Contrail Avoidance" },
+    { id: "gdg",      type: "core",    label: "GDG Lead" },
+  ];
+
+  const links = [
+    { source: "me",      target: "vqe" },
+    { source: "me",      target: "cuda" },
+    { source: "me",      target: "paxos" },
+    { source: "me",      target: "ocr" },
+    { source: "me",      target: "nasa" },
+    { source: "me",      target: "gdg" },
+    { source: "me",      target: "edubuddy" },
+    { source: "vqe",     target: "qiskit" },
+    { source: "vqe",     target: "noise" },
+    { source: "vqe",     target: "tfim" },
+    { source: "vqe",     target: "hpc_cl" },
+    { source: "qiskit",  target: "noise" },
+    { source: "hpc_cl",  target: "mpi" },
+    { source: "cuda",    target: "mpi" },
+    { source: "paxos",   target: "blockchain" },
+    { source: "paxos",   target: "asyncio" },
+    { source: "blockchain", target: "asyncio" },
+    { source: "nasa",    target: "contrail" },
+    { source: "ocr",     target: "cv" },
+    { source: "edubuddy", target: "cv" },
+  ];
+
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(120).strength(0.6))
+    .force("charge", d3.forceManyBody().strength(-350))
+    .force("center", d3.forceCenter(W/2, H/2))
+    .force("collision", d3.forceCollide().radius(d => nodeTypes[d.type].r + 28));
+
+  // glow filter
+  const filt = defs.append("filter").attr("id","glow").attr("x","-50%").attr("y","-50%").attr("width","200%").attr("height","200%");
+  filt.append("feGaussianBlur").attr("stdDeviation","4").attr("result","coloredBlur");
+  const fm = filt.append("feMerge");
+  fm.append("feMergeNode").attr("in","coloredBlur");
+  fm.append("feMergeNode").attr("in","SourceGraphic");
+
+  const linkG = svg.append("g");
+  const nodeG = svg.append("g");
+  const labelG = svg.append("g");
+
+  const linkEl = linkG.selectAll("line").data(links).enter().append("line")
+    .attr("stroke", "#0e2233")
+    .attr("stroke-width", 1.2)
+    .attr("stroke-opacity", 0.7);
+
+  const nodeEl = nodeG.selectAll("circle").data(nodes).enter().append("circle")
+    .attr("r", d => nodeTypes[d.type].r)
+    .attr("fill", d => nodeTypes[d.type].color + (d.type === "core" ? "" : "22"))
+    .attr("stroke", d => nodeTypes[d.type].color)
+    .attr("stroke-width", d => d.type === "core" ? 2 : 1.2)
+    .attr("filter", "url(#glow)")
+    .style("cursor", "grab")
+    .call(d3.drag()
+      .on("start", (event, d) => { if (!event.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+      .on("drag",  (event, d) => { d.fx = event.x; d.fy = event.y; })
+      .on("end",   (event, d) => { if (!event.active) sim.alphaTarget(0); if (d.id !== "me") { d.fx = null; d.fy = null; } })
+    )
+    .on("mouseover", function(event, d) {
+      d3.select(this).attr("r", nodeTypes[d.type].r * 1.5).attr("fill", nodeTypes[d.type].color + "66");
+      const tip = document.getElementById("graph-tooltip");
+      tip.textContent = d.label.replace('\n',' ');
+      tip.style.display = "block";
+      tip.style.left = (event.clientX + 14) + "px";
+      tip.style.top  = (event.clientY - 10) + "px";
+    })
+    .on("mousemove", function(event) {
+      const tip = document.getElementById("graph-tooltip");
+      tip.style.left = (event.clientX + 14) + "px";
+      tip.style.top  = (event.clientY - 10) + "px";
+    })
+    .on("mouseout", function(event, d) {
+      d3.select(this).attr("r", nodeTypes[d.type].r).attr("fill", nodeTypes[d.type].color + (d.type==="core"?"":"22"));
+      document.getElementById("graph-tooltip").style.display = "none";
+    });
+
+  const labelEl = labelG.selectAll("text").data(nodes).enter().append("text")
+    .text(d => d.label.split('\n')[0])
+    .attr("font-family","IBM Plex Mono, monospace")
+    .attr("font-size", d => d.type === "core" ? "11px" : "9px")
+    .attr("font-weight", d => d.type === "core" ? "500" : "400")
+    .attr("fill", d => d.type === "core" ? "#e8f4fc" : nodeTypes[d.type].color + "cc")
+    .attr("text-anchor","middle")
+    .attr("dy", d => nodeTypes[d.type].r + 14)
+    .style("pointer-events","none")
+    .style("letter-spacing","0.04em");
+
+  sim.on("tick", () => {
+    linkEl
+      .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+      .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+    nodeEl.attr("cx", d => d.x).attr("cy", d => d.y);
+    labelEl.attr("x", d => d.x).attr("y", d => d.y);
+  });
+
+  // animated link pulse
+  function pulseSomeLinks() {
+    const randomLink = links[Math.floor(Math.random() * links.length)];
+    linkEl.filter(d => d === randomLink)
+      .attr("stroke", "#00d4ff")
+      .attr("stroke-opacity", 1)
+      .transition().duration(600)
+      .attr("stroke", "#0e2233")
+      .attr("stroke-opacity", 0.7);
+    setTimeout(pulseSomeLinks, 400 + Math.random() * 800);
+  }
+  setTimeout(pulseSomeLinks, 1200);
+
+  window.addEventListener("resize", () => {
+    const nw = window.innerWidth, nh = window.innerHeight;
+    svg.attr("width", nw).attr("height", nh);
+    svg.select("rect").attr("width", nw).attr("height", nh);
+    sim.force("center", d3.forceCenter(nw/2, nh/2)).alpha(0.3).restart();
+  });
+})();
+</script>
+
+</body>
+</html>
